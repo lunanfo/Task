@@ -1,0 +1,15 @@
+#!name=STTLink 签到
+#!desc=STTLink 每日自动签到与获取 Cookie。登录 https://sttlink.com/ 后点击一次签到即可获取 Cookie。
+#!category=签到
+#!author=lunanfo
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/lunanfo/Task/main/icons/stt.png
+#!arguments=cron:5 0 * * *
+#!arguments-desc=cron: 定时签到 Cron 表达式，默认每天 00:05 执行（格式：分 时 日 月 周）。
+
+[Script]
+STTLink签到 = type=cron, cronexp="{{{cron}}}", wake-system=true, timeout=20, script-path=https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js
+获取STTLink_Cookie = type=http-request, pattern=^https?:\/\/sttlink\.com\/user\/checkin, timeout=20, script-path=https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js
+
+[MITM]
+hostname = %APPEND% sttlink.com

@@ -1,0 +1,6 @@
+# STTLink 获取 Cookie（Quantumult X 远程重写）
+# 登录 https://sttlink.com/ 后点击一次签到即可获取 Cookie，获取成功后可关闭本重写。
+
+hostname = sttlink.com
+
+^https?:\/\/sttlink\.com\/user\/checkin url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js

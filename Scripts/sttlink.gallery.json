@@ -1,0 +1,10 @@
+{
+  "name": "STTLink 签到",
+  "description": "STTLink 每日自动签到与获取 Cookie。登录 https://sttlink.com/ 后点击一次签到即可获取 Cookie。",
+  "task": [
+    {
+      "config": "5 0 * * * https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js, tag=STTLink 签到, img-url=https://raw.githubusercontent.com/lunanfo/Task/main/icons/stt.png, enabled=true",
+      "addons": "https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.snippet"
+    }
+  ]
+}

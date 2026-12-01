@@ -1,0 +1,22 @@
+#!name = STTLink 签到
+#!desc = STTLink 每日自动签到与获取 Cookie。登录 https://sttlink.com/ 后点击一次签到即可获取 Cookie，获取成功后可关闭「获取 Cookie」开关。\n签到时间可在插件设置中修改：Cron 为 6 段格式「秒 分 时 日 月 周」，默认 0 5 0 * * * 即每天 00:05:00。
+#!author = lunanfo
+#!homepage = https://github.com/lunanfo/Task
+#!icon = https://raw.githubusercontent.com/lunanfo/Task/main/icons/stt.png
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-02
+#!tag = 签到,STTLink
+#!type = normal
+
+[Argument]
+enableCheckin = switch,true,type=boolean,tag=启用定时签到,desc=是否开启每日定时自动签到
+cron = input,"0 5 0 * * *",type=string,tag=签到时间（6 段 Cron）,desc=格式「秒 分 时 日 月 周」，例如 0 5 0 * * * 表示每天 00:05:00，0 0 8 * * * 表示每天 08:00:00
+getCookie = switch,true,type=boolean,tag=获取 Cookie,desc=登录 sttlink.com 点击签到以获取 Cookie，获取成功后可关闭
+
+[Script]
+cron ${cron} then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js", "MODE=checkin") with tag="STTLink 签到", timeout=60, enable=${enableCheckin}
+request if ${url} ~= /^https?:\/\/sttlink\.com\/user\/checkin/i then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js") with tag="获取 STTLink Cookie", timeout=20, enable=${getCookie}
+
+[MITM]
+hostname = sttlink.com
