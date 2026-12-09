@@ -1,0 +1,37 @@
+#!name = IntroDB Auto Skip Segments
+#!desc = 自定义 IntroDB 中无数据剧集片头、片尾、前情提要及电影片尾彩蛋时间戳。\n💡 本脚本默认仅对 Infuse 生效，需要在其他 App 或浏览器调试时请开启「调试模式」。\n\n建议开启「指定 IMDb」：Infuse 在首页加载列表时会自动请求 IntroDB 数据，服务器返回的数据或改写的数据会在本地储存 30 天，可能污染其他剧集数据；如已污染请开启「强制刷新」或清理 Infuse 缓存。\n\n指定目标（IMDb ID、剧名 @ 年份）填写示例：tt6953912、权游 @ 2011\n指定第几季填写示例：1、2、1-5\n开始与结束时间（s/mm:ss/HH:mm:ss）填写示例：05、00:05、01:00:35
+#!author = xSequip
+#!homepage = https://github.com/lunanfo/Task
+#!icon = https://introdb.app/apple-touch-icon.png
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-05
+#!tag = Intro,片段跳过
+#!type = normal
+
+[Argument]
+Modify = switch,false,type=boolean,tag=启用,desc=总开关
+ForceUpdate = switch,false,type=boolean,tag=强制刷新,desc=移除缓存头以跳过缓存
+Filter = switch,true,type=boolean,tag=指定 IMDb,desc=仅对目标剧集生效，避免污染其他剧集
+Target = input,"",type=string,tag=指定目标,desc=IMDb ID、剧名 @ 年份或剧名，多个用英文逗号分隔
+TargetSeason = input,"",type=string,tag=指定第几季,desc=支持 1、2 或 1-5
+IntroOn = switch,true,type=boolean,tag=启用 Intro,desc=补齐片头片段
+IntroS = input,"05",type=string,tag=Intro 开始时间,desc=支持 s/mm:ss/HH:mm:ss
+IntroE = input,"60",type=string,tag=Intro 结束时间,desc=支持 s/mm:ss/HH:mm:ss
+RecapOn = switch,false,type=boolean,tag=启用 Recap,desc=补齐前情提要片段
+RecapS = input,"0",type=string,tag=Recap 开始时间,desc=支持 s/mm:ss/HH:mm:ss
+RecapE = input,"30",type=string,tag=Recap 结束时间,desc=支持 s/mm:ss/HH:mm:ss
+OutroOn = switch,false,type=boolean,tag=启用 Outro,desc=补齐片尾片段
+OutroS = input,"3298",type=string,tag=Outro 开始时间,desc=支持 s/mm:ss/HH:mm:ss
+OutroE = input,"3360",type=string,tag=Outro 结束时间,desc=支持 s/mm:ss/HH:mm:ss
+Debug = switch,false,type=boolean,tag=调试模式,desc=开启后对所有 App 生效，关闭则仅对 Infuse 生效
+PostCreditsOn = switch,false,type=boolean,tag=启用 Post Credits,desc=片尾彩蛋段时间戳，仅对电影条目生效
+PostCreditsS = input,"0",type=string,tag=Post Credits 开始时间,desc=支持 s/mm:ss/HH:mm:ss
+PostCreditsE = input,"120",type=string,tag=Post Credits 结束时间,desc=支持 s/mm:ss/HH:mm:ss
+
+[Script]
+request if ${url} ~= /^https?:\/\/api\.introdb\.app\/segments/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js", {${Modify}, ${ForceUpdate}, ${Filter}, ${Target}, ${TargetSeason}, ${IntroOn}, ${IntroS}, ${IntroE}, ${RecapOn}, ${RecapS}, ${RecapE}, ${OutroOn}, ${OutroS}, ${OutroE}, ${Debug}, ${PostCreditsOn}, ${PostCreditsS}, ${PostCreditsE}}) with tag="IntroDB_Req", timeout=20
+response if ${url} ~= /^https?:\/\/api\.introdb\.app\/segments/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js", {${Modify}, ${ForceUpdate}, ${Filter}, ${Target}, ${TargetSeason}, ${IntroOn}, ${IntroS}, ${IntroE}, ${RecapOn}, ${RecapS}, ${RecapE}, ${OutroOn}, ${OutroS}, ${OutroE}, ${Debug}, ${PostCreditsOn}, ${PostCreditsS}, ${PostCreditsE}}) with tag="IntroDB_Res", requires_body=true, timeout=20
+
+[MITM]
+hostname = api.introdb.app

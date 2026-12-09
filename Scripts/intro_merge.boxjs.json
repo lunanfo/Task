@@ -9,26 +9,34 @@
       "id": "IntroMerge",
       "name": "Intro Merge",
       "keys": [
-        "intro_priority",
+        "intro_mode",
         "tidb_api_key_enabled",
         "tidb_api_key",
         "intro_debug_mode"
       ],
       "settings": [
         {
-          "id": "intro_priority",
-          "name": "请选择数据合并优先级",
-          "val": "introdb",
+          "id": "intro_mode",
+          "name": "数据源模式",
+          "val": "introdb-priority",
           "type": "radios",
-          "desc": "遇到两边都有数据时，决定优先覆盖哪一边的数据。",
+          "desc": "四选一，确保同一时间只生效一种策略：仅 IntroDB / 仅 TheIntroDB 完全只用一个源；两种「优先」为两边合并，各自优先覆盖。",
           "items": [
             {
-              "key": "introdb",
-              "label": "IntroDB 优先 (默认)"
+              "key": "introdb-priority",
+              "label": "IntroDB 优先（默认）"
             },
             {
-              "key": "theintrodb",
+              "key": "theintrodb-priority",
               "label": "TheIntroDB 优先"
+            },
+            {
+              "key": "introdb-only",
+              "label": "仅 IntroDB"
+            },
+            {
+              "key": "theintrodb-only",
+              "label": "仅 TheIntroDB"
             }
           ]
         },
@@ -37,14 +45,14 @@
           "name": "启用 TheIntroDB API Key",
           "val": false,
           "type": "boolean",
-          "desc": "启用 TIDB 特权：填入 Key 并开启后可提升限额至 500，同时可即时获取自己提交的未审核条目且自己条目权重 x10。"
+          "desc": "启用 TheIntroDB 特权：填入 Key 并开启后，GET /media 的每日额度由 5000 提升至 100000（速率限制由 30 提升至 120 次/10 秒），同时可即时获取自己提交的待审核条目且自己条目权重 x10。"
         },
         {
           "id": "tidb_api_key",
           "name": "请输入 TheIntroDB API Key (可选)",
           "val": "",
           "type": "text",
-          "desc": "填入可将每日额度由 100 提升至 500，同时可即时获取自己提交的未审核条目且自己条目权重 x10。需配合上方开关开启使用。"
+          "desc": "填入可将 GET /media 的每日额度由 5000 提升至 100000（速率限制由 30 提升至 120 次/10 秒），同时可即时获取自己提交的待审核条目且自己条目权重 x10。需配合上方开关开启使用。"
         },
         {
           "id": "intro_debug_mode",
@@ -79,6 +87,9 @@
         "introdb_segments_OutroOn",
         "introdb_segments_OutroS",
         "introdb_segments_OutroE",
+        "introdb_segments_PostCreditsOn",
+        "introdb_segments_PostCreditsS",
+        "introdb_segments_PostCreditsE",
         "introdb_segments_Debug"
       ],
       "settings": [
@@ -179,6 +190,27 @@
           "val": "",
           "type": "text",
           "desc": "不需要精细卡点的话直接填极大值 (如 9999)。"
+        },
+        {
+          "id": "introdb_segments_PostCreditsOn",
+          "name": "补全片尾彩蛋 (PostCreditsOn)",
+          "val": false,
+          "type": "boolean",
+          "desc": "开启后将强行填补 Post Credits（片尾彩蛋）时间戳，仅对电影条目生效。"
+        },
+        {
+          "id": "introdb_segments_PostCreditsS",
+          "name": "片尾彩蛋开始时间 (PostCreditsS)",
+          "val": "0",
+          "type": "text",
+          "desc": "支持秒数或 分:秒 / 时:分:秒（如 0 或 01:50:00）。"
+        },
+        {
+          "id": "introdb_segments_PostCreditsE",
+          "name": "片尾彩蛋结束时间 (PostCreditsE)",
+          "val": "120",
+          "type": "text",
+          "desc": "支持秒数或 分:秒 / 时:分:秒（如 120 或 01:52:00）。"
         },
         {
           "id": "introdb_segments_Debug",

@@ -22,14 +22,24 @@ const $ = new Env("IntroDB_Segments");
       try { args = JSON.parse(argStr); } catch (e) { }
     } else if (argStr.includes('=')) {
       // A. Surge 标准模式: "Modify=true,ForceUpdate=false"
-      argStr.split(/[&,]/).forEach(item => {
-        let [key, val] = item.split('=');
-        if (key) args[key.trim()] = val ? val.trim() : true;
+      // 无等号的片段视为上一个值的延续，以兼容 Target 这类本身含逗号的列表
+      const pairs = [];
+      argStr.split(/[&,]/).forEach(raw => {
+        const item = raw.trim();
+        if (!item) return;
+        if (item.indexOf('=') !== -1) pairs.push(item);
+        else if (pairs.length) pairs[pairs.length - 1] += ',' + item;
+      });
+      pairs.forEach(pair => {
+        const idx = pair.indexOf('=');
+        const key = pair.slice(0, idx).trim();
+        const val = pair.slice(idx + 1).trim();
+        if (key) args[key] = val;
       });
     } else if (argStr.includes(',')) {
       // B. Loon 位置列表模式: "true,false,true,imdbid,..."
       const list = argStr.split(',').map(s => s.trim());
-      const keys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug"];
+      const keys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug", "PostCreditsOn", "PostCreditsS", "PostCreditsE"];
       keys.forEach((k, i) => { if (list[i] !== undefined) args[k] = list[i]; });
     } else {
       // C. 快捷模式: "最后生还者"
@@ -44,7 +54,7 @@ const $ = new Env("IntroDB_Segments");
 
   // 独立按键提取：适配拆分版的 BoxJS UI 组件（仅在没传入原生参数时生效）
   if (Object.keys(args).length === 0 && !argumentStr) {
-    const qxKeys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug"];
+    const qxKeys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug", "PostCreditsOn", "PostCreditsS", "PostCreditsE"];
     qxKeys.forEach(k => {
       let val = $.getdata(`introdb_segments_${k}`);
       if (val !== undefined && val !== null && val !== '') {
@@ -68,6 +78,9 @@ const $ = new Env("IntroDB_Segments");
     outro_on: (args.OutroOn == "true" || args.OutroOn === true),
     outro_s: parseTime(args.OutroS),
     outro_e: parseTime(args.OutroE),
+    post_credits_on: (args.PostCreditsOn == "true" || args.PostCreditsOn === true),
+    post_credits_s: parseTime(args.PostCreditsS),
+    post_credits_e: parseTime(args.PostCreditsE),
     debug: (args.Debug == "true" || args.Debug === true)
   };
 
@@ -102,10 +115,12 @@ const $ = new Env("IntroDB_Segments");
 
   // --- 响应阶段：数据补全 ---
   (async () => {
+    // Surge/Loon 用 status，Quantumult X 用 statusCode
+    const httpStatus = $response.status || $response.statusCode || 0;
     console.log("--- IntroDB 开始补全数据 ---");
-    console.log(`HTTP 状态码: ${$response.status}`);
+    console.log(`HTTP 状态码: ${httpStatus}`);
 
-    if ($response.status == 304 || !$response.body) {
+    if (httpStatus == 304 || !$response.body) {
       console.log("无法修改：状态 304 或无响应体"); $done({}); return;
     }
 
@@ -165,8 +180,22 @@ const $ = new Env("IntroDB_Segments");
       // 情况 3: 开关未打开 -> 直接匹配所有 (跳过上面的 ID 过滤块)
 
       let obj = JSON.parse($response.body);
-      const seg = (s, e) => ({ "start_sec": s, "end_sec": e, "start_ms": s * 1000, "end_ms": e * 1000, "confidence": 1, "submission_count": 3 });
+      // 与 IntroDB /segments 的片段结构保持一致（含 seconds / ms 双单位与统计字段）
+      const seg = (s, e) => ({
+        "start_sec": s,
+        "end_sec": e,
+        "start_ms": s * 1000,
+        "end_ms": e * 1000,
+        "confidence": 1,
+        "submission_count": 3,
+        "updated_at": new Date().toISOString()
+      });
       let mod = false;
+
+      // no_intro / no_recap / no_outro 为社区确认「没有该片段」的标记，此处按用户手动配置强制补全
+      if (obj.no_intro === true || obj.no_recap === true || obj.no_outro === true) {
+        console.log(`[提示] IntroDB 标记: no_intro=${obj.no_intro}, no_recap=${obj.no_recap}, no_outro=${obj.no_outro}`);
+      }
 
       if (config.intro_on && !obj.intro) {
         console.log(`正在填补 Intro: ${config.intro_s}-${config.intro_e}`);
@@ -179,6 +208,17 @@ const $ = new Env("IntroDB_Segments");
       if (config.outro_on && !obj.outro) {
         console.log(`正在填补 Outro: ${config.outro_s}-${config.outro_e}`);
         obj.outro = seg(config.outro_s, config.outro_e); mod = true;
+      }
+      // post_credits（片尾彩蛋）是 IntroDB 独有的电影片段类型，
+      // 只在电影条目上补全，避免给剧集塞入播放器不认识的字段
+      if (config.post_credits_on && !obj.post_credits) {
+        const isMovie = obj.is_movie === true || obj.media_type === "movie";
+        if (isMovie) {
+          console.log(`正在填补 Post Credits: ${config.post_credits_s}-${config.post_credits_e}`);
+          obj.post_credits = seg(config.post_credits_s, config.post_credits_e); mod = true;
+        } else {
+          console.log("跳过 Post Credits：当前条目不是电影");
+        }
       }
 
       if (mod) {

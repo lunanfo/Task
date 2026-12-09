@@ -1,0 +1,24 @@
+#!name = Intro Merge
+#!desc = Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一，确保同一时间只生效一种策略。\n\n「仅 IntroDB」完全不介入；「仅 TheIntroDB」清空 IntroDB 片段，强制播放器取 TheIntroDB；两种「优先」为两边合并，各自优先覆盖。\n💡 默认仅对 Infuse 生效，需要在其他 App 或浏览器调试时请开启「调试模式」。\n\nTheIntroDB API Key（默认关闭）：填入并开启后可将 GET /media 的每日额度由 5000 提升至 100000（速率限制由 30 提升至 120 次/10 秒），同时可即时获取自己提交的待审核条目且自己条目权重 x10。
+#!author = xSequip
+#!homepage = https://github.com/lunanfo/Task
+#!icon = https://raw.githubusercontent.com/lunanfo/Task/main/icons/idb&tidb.png
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-05
+#!tag = Intro
+#!type = normal
+
+[Argument]
+mode = select,"IntroDB优先","TheIntroDB优先","仅IntroDB","仅TheIntroDB",type=string,tag=数据源模式,desc=四选一，决定用哪种方式取片段
+tidb_api_key_enabled = switch,false,type=boolean,tag=启用 TheIntroDB API Key,desc=拨动开关以启用 API Key 注入
+tidb_api_key = input,"",type=string,tag=TheIntroDB API Key,desc=填入可将 GET /media 每日额度由 5000 提升至 100000，并获得待审核条目与 10 倍权重
+debug = switch,false,type=boolean,tag=调试模式,desc=开启后对所有 App 生效，关闭则仅对 Infuse 生效
+
+[Script]
+request if ${url} ~= /^https?:\/\/api\.theintrodb\.org\/v[234]\/media/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js", {${mode}, ${tidb_api_key_enabled}, ${tidb_api_key}, ${debug}}) with tag="TIDB_Auth", timeout=20
+response if ${url} ~= /^https?:\/\/api\.introdb\.app\/segments/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js", {${mode}, ${tidb_api_key_enabled}, ${tidb_api_key}, ${debug}}) with tag="Intro_Merge", requires_body=true, timeout=20
+response if ${url} ~= /^https?:\/\/api\.theintrodb\.org\/v[234]\/media/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js", {${mode}, ${tidb_api_key_enabled}, ${tidb_api_key}, ${debug}}) with tag="TIDB_Merge", requires_body=true, timeout=20
+
+[MITM]
+hostname = api.introdb.app, api.theintrodb.org

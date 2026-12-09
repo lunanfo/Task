@@ -1,16 +1,18 @@
 # Intro Merge for Quantumult X
-# Intro 增强脚本：合并 IntroDB 与 TheIntroDB 数据，确保跳过片段完整性。
-# 💡 QX 参数配置说明：
-# QX 模块原生不支持外部传参，但脚本已适配 BoxJS。
-# 若需修改优先级或填入 API Key (提升限额、权重 x10 并即时获取个人提交)，请通过 BoxJS “请选择/请输入”对应选项（需开启对应的 API Key 开关）；
-# 也可以进入 intro_merge.js 脚本修改基础配置。
+# Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一，确保同一时间只生效一种策略。
+#   introdb-only         仅使用 IntroDB（完全不介入）
+#   theintrodb-only      仅使用 TheIntroDB（清空 IntroDB 片段，强制取 TheIntroDB）
+#   introdb-priority     IntroDB 优先（两边合并，IntroDB 覆盖）
+#   theintrodb-priority  TheIntroDB 优先（两边合并，TheIntroDB 覆盖）
+# 💡 QX 模块原生不支持外部传参，模式与 API Key 请通过 BoxJS 的「数据源模式」等选项设置；
+#    也可以直接修改 intro_merge.js 顶部的基础配置。
 
 [rewrite_local]
 # 注入 Auth Header
-^https?:\/\/api\.theintrodb\.org\/v2\/media url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
-# 合并数据
+^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
+# 合并 / 取舍数据
 ^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
-^https?:\/\/api\.theintrodb\.org\/v2\/media url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
+^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
 
 [mitm]
 hostname = api.introdb.app, api.theintrodb.org

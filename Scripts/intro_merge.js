@@ -1,73 +1,120 @@
 /**
  * @file intro_merge.js
- * @description Intro 增强脚本：合并 IntroDB 与 TheIntroDB 数据。
- * 💡 提示：本脚本默认仅对 Infuse App 生效，以减少对浏览器和其他软件及其性能的干扰。
- * 💡 调试模式：开启后，脚本将对所有 App 和浏览器访问全量生效。
+ * @description Intro 数据源脚本：统一处理 IntroDB 与 TheIntroDB 的取舍，四种模式互斥。
+ *   introdb-only          仅使用 IntroDB：完全不介入，播放器回退行为保持原生
+ *   theintrodb-only       仅使用 TheIntroDB：清空 IntroDB 片段，强制播放器取 TheIntroDB
+ *   introdb-priority      IntroDB 优先：两边合并，IntroDB 有数据则覆盖
+ *   theintrodb-priority   TheIntroDB 优先：两边合并，TheIntroDB 有数据则覆盖
+ * 💡 默认仅对 Infuse App 生效；开启调试模式后对所有 App 和浏览器生效。
  */
 
-const $ = new Env("IntroDB_Merge");
+const $ = new Env("Intro_Merge");
 
-// ================= 配置区 =================
-/**  数据优先级策略：
-* 0: TheIntroDB 优先
-* 1: IntroDB 优先 (强制覆盖 TheIntroDB 的数据)
-*/
-let PRIORITY_MODE = 1; // 1: introdb 优先, 0: theintrodb 优先
+// ================= 数据源模式 =================
+const MODE_IDB_ONLY = "introdb-only";
+const MODE_TIDB_ONLY = "theintrodb-only";
+const MODE_IDB_FIRST = "introdb-priority";
+const MODE_TIDB_FIRST = "theintrodb-priority";
+
+let MODE = MODE_IDB_FIRST; // 默认与旧版 priority=introdb 行为一致
 let TIDB_API_KEY = ""; // 存放 TheIntroDB API 密钥
 let TIDB_API_KEY_ENABLED = false; // TIDB 密钥总开关 (默认关闭)
 let DEBUG_MODE = false; // 调试模式：开启后对所有 App 生效
 
+/**
+ * 归一化数据源模式。
+ * 同时兼容中文下拉（「仅 IntroDB」「TheIntroDB 优先」）与旧版 priority=introdb / theintrodb 参数：
+ * 带 only/仅/只 的是"只用某一个"，否则是"优先某一个"。
+ */
+function parseMode(val) {
+  if (val === undefined || val === null) return null;
+  const s = String(val).toLowerCase().replace(/[\s_\-]/g, "");
+  if (!s) return null;
+
+  const only = /only|仅|只/.test(s);
+  if (/theintrodb|tidb/.test(s)) return only ? MODE_TIDB_ONLY : MODE_TIDB_FIRST;
+  if (/introdb/.test(s)) return only ? MODE_IDB_ONLY : MODE_IDB_FIRST;
+  return null;
+}
+
 // 1. 动态获取环境原生参数 (Loon、Surge 传入形式)
 let argumentStr = typeof $argument !== 'undefined' ? $argument : null;
 
-if (typeof argumentStr === 'string' && argumentStr.trim()) {
+/** 兼容布尔 / 字符串 / 数字三种取值 */
+function isTruthy(val) {
+  return val === true || val === "true" || val === 1 || val === "1" || val === "开启";
+}
+
+if (argumentStr && typeof argumentStr === 'object') {
+  // Loon 新版插件 (.lpx)：script(..., {${参数}}) 以对象形式传入，且保留声明的类型
+  const nativeArgs = argumentStr;
+  const modeVal = parseMode(nativeArgs.mode !== undefined ? nativeArgs.mode : nativeArgs.priority);
+  if (modeVal) MODE = modeVal;
+
+  if (nativeArgs.tidb_api_key !== undefined && nativeArgs.tidb_api_key !== null) {
+    TIDB_API_KEY = String(nativeArgs.tidb_api_key).trim();
+  }
+  if (nativeArgs.tidb_api_key_enabled !== undefined) {
+    TIDB_API_KEY_ENABLED = isTruthy(nativeArgs.tidb_api_key_enabled);
+  }
+  const debugVal = nativeArgs.debug !== undefined ? nativeArgs.debug : nativeArgs.debug_mode;
+  if (debugVal !== undefined) DEBUG_MODE = isTruthy(debugVal);
+} else if (typeof argumentStr === 'string' && argumentStr.trim()) {
   const argStr = argumentStr.trim();
   if (argStr.includes('=')) {
     // Surge / 键值对模式: priority=introdb, tidb_api_key=sk-...
-    argStr.split(/[&,]/).forEach(item => {
-      let [key, val] = item.split('=');
-      if (key) {
-        key = key.trim().toLowerCase();
-        val = val ? val.trim() : "";
-        if (key === 'priority' || key === 'intro_priority') {
-          if (val === 'theintrodb') PRIORITY_MODE = 0;
-          if (val === 'introdb') PRIORITY_MODE = 1;
-        }
-        if (key === 'tidb_api_key' || key === 'apikey' || key === 'api_key') {
-          TIDB_API_KEY = val;
-        }
-        if (key === 'tidb_api_key_enabled' || key === 'apikey_enabled') {
-          TIDB_API_KEY_ENABLED = (val === 'true' || val === '1' || val === '开启' || val === true);
-        }
-        if (key === 'debug' || key === 'debug_mode' || key === 'all_apps') {
-          DEBUG_MODE = (val === 'true' || val === '1' || val === '开启' || val === true);
-        }
+    // 无等号的片段视为上一个值的延续，以兼容 Target 这类本身含逗号的列表
+    const pairs = [];
+    argStr.split(/[&,]/).forEach(raw => {
+      const item = raw.trim();
+      if (!item) return;
+      if (item.indexOf('=') !== -1) pairs.push(item);
+      else if (pairs.length) pairs[pairs.length - 1] += ',' + item;
+    });
+
+    pairs.forEach(pair => {
+      const idx = pair.indexOf('=');
+      let key = pair.slice(0, idx).trim().toLowerCase();
+      const val = pair.slice(idx + 1).trim();
+      if (key === 'mode' || key === 'intro_mode' || key === 'priority' || key === 'intro_priority') {
+        const parsed = parseMode(val);
+        if (parsed) MODE = parsed;
+      }
+      if (key === 'tidb_api_key' || key === 'apikey' || key === 'api_key') {
+        TIDB_API_KEY = val;
+      }
+      if (key === 'tidb_api_key_enabled' || key === 'apikey_enabled') {
+        TIDB_API_KEY_ENABLED = isTruthy(val);
+      }
+      if (key === 'debug' || key === 'debug_mode' || key === 'all_apps') {
+        DEBUG_MODE = isTruthy(val);
       }
     });
   } else if (argStr.includes(',')) {
-    // Loon / 顺序模式: theintrodb, sk-...
+    // Loon / 顺序模式: theintrodb-priority, sk-...
     const list = argStr.split(',').map(s => s.trim());
-    if (list[0] && list[0].toLowerCase().includes("theintrodb")) PRIORITY_MODE = 0;
+    const parsedMode = parseMode(list[0]);
+    if (parsedMode) MODE = parsedMode;
     if (list[1]) TIDB_API_KEY = list[1];
     if (list[2]) TIDB_API_KEY_ENABLED = (list[2].includes("true") || list[2] === "1" || list[2] === "开启");
     if (list[3]) DEBUG_MODE = (list[3].includes("true") || list[3] === "1" || list[3] === "开启");
   } else {
-    // 极简兼容模式: 纯粹写了一个 theintrodb
-    const cleanArg = argStr.toLowerCase().replace(/\s+/g, '');
-    if (cleanArg.includes("theintrodb")) PRIORITY_MODE = 0;
+    // 极简兼容模式: 只写了一个模式名（theintrodb-only / introdb-priority ...）
+    const parsedSimple = parseMode(argStr);
+    if (parsedSimple) MODE = parsedSimple;
   }
 }
 
 // 2. 获取 BoxJS 兜底统一配置
-let boxjsPriority = $.getdata('intro_priority');
+let boxjsMode = $.getdata('intro_mode');
+let boxjsPriority = $.getdata('intro_priority'); // 旧键，向后兼容
 let boxjsApiKey = $.getdata('tidb_api_key');
 let boxjsApiKeyEnabled = $.getdata('tidb_api_key_enabled');
 
-// 若无原生优先级，下放至 BoxJS 取值
+// 若无原生参数，下放至 BoxJS 取值
 if (!argumentStr) {
-  if (boxjsPriority && boxjsPriority.toLowerCase().includes("theintrodb")) {
-    PRIORITY_MODE = 0;
-  }
+  const parsedBoxjsMode = parseMode(boxjsMode) || parseMode(boxjsPriority);
+  if (parsedBoxjsMode) MODE = parsedBoxjsMode;
   if (boxjsApiKeyEnabled !== undefined && boxjsApiKeyEnabled !== null) {
     TIDB_API_KEY_ENABLED = (boxjsApiKeyEnabled === "true" || boxjsApiKeyEnabled === true);
   }
@@ -83,6 +130,11 @@ if (!argumentStr && boxjsDebug !== undefined && boxjsDebug !== null) {
 }
 // =========================================
 
+const IDB_HOST = "api.introdb.app";
+const TIDB_HOST = "api.theintrodb.org";
+/** TheIntroDB 媒体接口：/v4 为当前版本，/v2、/v3 为冻结的兼容版（字段一致） */
+const TIDB_MEDIA_PATH = /\/v[234]\/media/i;
+
 const CACHE_KEY = "IntroDB_Cache";
 
 /**
@@ -97,33 +149,6 @@ function complete(obj) {
   $.done(obj);
 }
 
-/* 暂时注释掉处理null的代码（应用已可处理）
- * 修复片段中的 null 值 (0/99999999 修正)
- * 支持数组和单个对象
- *
-function fixSegments(val, startField, endField, startValue, endValue) {
-    let mod = false;
-    const process = (item) => {
-        if (item && typeof item === 'object') {
-            if (startField && item[startField] === null) {
-                item[startField] = startValue;
-                mod = true;
-            }
-            if (endField && item[endField] === null) {
-                item[endField] = endValue;
-                mod = true;
-            }
-        }
-    };
-
-    if (Array.isArray(val)) {
-        val.forEach(process);
-    } else if (val) {
-        process(val);
-    }
-    return mod;
-}
-*/
 
 /**
  * 延迟等待辅助函数
@@ -163,54 +188,102 @@ function mapSegmentItem(item) {
 }
 
 /**
+ * 判断 TIDB 片段字段是否为空（v4 中缺失的片段类型会直接不返回）
+ */
+function isEmptySegments(val) {
+  if (val === null || val === undefined) return true;
+  if (Array.isArray(val)) return val.length === 0;
+  return false;
+}
+
+/**
  * 处理单个 Episode 对象 (遵循 TheIntroDB 格式规范)
  * 注：TIDB 支持每个类型 (如 credits) 对应多个片段数组，而 IDB 目前通常仅为单个片段。
  * 本函数确保两者合并时，结果始终符合 TIDB 的多片段数组结构。
+ *
+ * IntroDB 的 no_intro / no_recap / no_outro 表示社区已确认「本集没有该片段」，
+ * 此时该字段为 null 是结论而非缺数据，不能再让 TIDB 的数据覆盖回来。
  */
 function processEpisode(episode, cacheObj) {
-  // 1. 合并与映射逻辑：根据优先级决定使用 TIDB 生成数据还是 IDB 缓存
-  if (cacheObj) {
-    // 判断逻辑：强制覆盖模式 (PRIORITY_MODE 1) OR 目标数据缺失 (TIDB 无数据)
-    const shouldPatchIntro = (PRIORITY_MODE === 1) || (!episode.intro || episode.intro.length === 0);
-    const shouldPatchCredits = (PRIORITY_MODE === 1) || (!episode.credits || episode.credits.length === 0);
-    const shouldPatchRecap = (PRIORITY_MODE === 1) || (!episode.recap || episode.recap.length === 0);
+  if (!episode || typeof episode !== 'object') return episode;
 
-    if (shouldPatchIntro && cacheObj.intro) {
-      console.log(`[IntroDB Fix] Using IntroDB for INTRO (Mode: ${PRIORITY_MODE === 1 ? 'Override' : 'Patch'})`);
+  // IntroDB 优先模式下，IDB 有数据就覆盖；其余模式只补空缺
+  const idbFirst = (MODE === MODE_IDB_FIRST);
+
+  // 1. 合并与映射逻辑：根据模式决定使用 TIDB 生成数据还是 IDB 缓存
+  if (cacheObj) {
+    // 社区确认「没有」的片段：仅在 IntroDB 优先模式下移除 TIDB 的对应数据
+    if (idbFirst) {
+      if (cacheObj.no_intro === true && !isEmptySegments(episode.intro)) {
+        console.log(`[IntroDB Fix] IntroDB 确认本集无片头，移除 TheIntroDB 的 INTRO`);
+        delete episode.intro;
+      }
+      if (cacheObj.no_recap === true && !isEmptySegments(episode.recap)) {
+        console.log(`[IntroDB Fix] IntroDB 确认本集无前情提要，移除 TheIntroDB 的 RECAP`);
+        delete episode.recap;
+      }
+      if (cacheObj.no_outro === true && !isEmptySegments(episode.credits)) {
+        console.log(`[IntroDB Fix] IntroDB 确认本集无片尾，移除 TheIntroDB 的 CREDITS`);
+        delete episode.credits;
+      }
+    }
+
+    // 判断逻辑：IntroDB 优先（覆盖） OR 目标数据缺失（TheIntroDB 优先时只补空缺）
+    const shouldPatchIntro = idbFirst || isEmptySegments(episode.intro);
+    const shouldPatchCredits = idbFirst || isEmptySegments(episode.credits);
+    const shouldPatchRecap = idbFirst || isEmptySegments(episode.recap);
+
+    if (shouldPatchIntro && !isEmptySegments(cacheObj.intro)) {
+      console.log(`[IntroDB Fix] Using IntroDB for INTRO (Mode: ${idbFirst ? 'Override' : 'Patch'})`);
       episode.intro = ensureArray(cacheObj.intro).map(mapSegmentItem).filter(Boolean);
     }
 
-    if (shouldPatchCredits && cacheObj.outro) {
-      console.log(`[IntroDB Fix] Using IntroDB for CREDITS (Mode: ${PRIORITY_MODE === 1 ? 'Override' : 'Patch'})`);
+    if (shouldPatchCredits && !isEmptySegments(cacheObj.outro)) {
+      console.log(`[IntroDB Fix] Using IntroDB for CREDITS (Mode: ${idbFirst ? 'Override' : 'Patch'})`);
       episode.credits = ensureArray(cacheObj.outro).map(mapSegmentItem).filter(Boolean);
     }
 
-    if (shouldPatchRecap && cacheObj.recap) {
-      console.log(`[IntroDB Fix] Using IntroDB for RECAP (Mode: ${PRIORITY_MODE === 1 ? 'Override' : 'Patch'})`);
+    if (shouldPatchRecap && !isEmptySegments(cacheObj.recap)) {
+      console.log(`[IntroDB Fix] Using IntroDB for RECAP (Mode: ${idbFirst ? 'Override' : 'Patch'})`);
       episode.recap = ensureArray(cacheObj.recap).map(mapSegmentItem).filter(Boolean);
     }
   }
 
-  // 2. 0/99999999 修正与格式规范 (TheIntroDB 风格：无内容则不返回该字段)
-  // 暂时注释掉处理null的代码，app已可以正常处理
-  /*
-  const fields = ["intro", "credits", "recap", "preview"];
-  fields.forEach(field => {
-      if (episode[field]) {
-          const arr = ensureArray(episode[field]).filter(item => item !== null);
-          if (arr.length > 0) {
-              fixSegments(arr, "start_ms", "end_ms", 0, 99999999);
-              episode[field] = arr;
-          } else {
-              delete episode[field];
-          }
-      } else {
-          delete episode[field];
-      }
-  });
-  */
+  // 2. post_credits 是 IntroDB 独有的电影彩蛋段，TheIntroDB 没有对应类型。
+  //    合并模式下保留在 IntroDB 响应上，同时在合并结果/兜底响应中也透传一份以兼容不同解析顺序。
+  if (cacheObj && cacheObj.post_credits && !episode.post_credits) {
+    episode.post_credits = cacheObj.post_credits;
+  }
 
   return episode;
+}
+
+/**
+ * TheIntroDB 请求失败时，按请求参数还原一个符合 /v4/media 结构的对象。
+ * v4 的身份字段是 tvdb_id（不再返回 tmdb_id），季集缺失即为电影。
+ */
+function buildFallbackEpisode(url, cacheObj) {
+  const season = getUrlParam(url, "season");
+  const episodeNum = getUrlParam(url, "episode");
+  const isTV = (season !== null && episodeNum !== null);
+
+  const obj = {
+    type: (cacheObj && typeof cacheObj.media_type === "string" && cacheObj.media_type)
+      ? cacheObj.media_type
+      : (isTV ? "tv" : "movie")
+  };
+
+  ["tvdb_id", "tmdb_id"].forEach(id => {
+    const val = getUrlParam(url, id);
+    if (val !== null) obj[id] = val;
+  });
+
+  if (isTV && obj.type === "tv") {
+    obj.season = season;
+    obj.episode = episodeNum;
+  }
+
+  return processEpisode(obj, cacheObj);
 }
 
 /**
@@ -237,13 +310,19 @@ async function main() {
   }
 
   // 2. 早期路径退出
-  const isTIDB = url.indexOf("api.theintrodb.org") !== -1;
-  const isIDB = url.indexOf("api.introdb.app") !== -1;
+  const isTIDB = url.indexOf(TIDB_HOST) !== -1;
+  const isIDB = url.indexOf(IDB_HOST) !== -1;
   if (!isTIDB && !isIDB) return complete({});
+
+  // 仅使用 IntroDB：完全不介入，播放器保持原生请求与回退行为
+  if (MODE === MODE_IDB_ONLY) {
+    console.log("[Intro Merge] 模式：仅 IntroDB，放行原始请求与响应");
+    return complete({});
+  }
 
   // --- Request 阶段处理 (拦截并注入 API Key HEADER) ---
   if (isRequest) {
-    if (isTIDB && url.indexOf("/v2/media") !== -1 && TIDB_API_KEY && TIDB_API_KEY_ENABLED) {
+    if (isTIDB && TIDB_MEDIA_PATH.test(url) && TIDB_API_KEY && TIDB_API_KEY_ENABLED) {
       headers["Authorization"] = `Bearer ${TIDB_API_KEY}`;
       console.log(`[Intro Merge] 已为 Infuse 注入 API Key.`);
       return complete({ headers });
@@ -253,22 +332,36 @@ async function main() {
 
   // --- Response 阶段处理 (返回并合并最终数据) ---
   let body = $response.body;
-  let statusCode = $response.statusCode || 200;
+  // Surge 用 statusCode，Loon / Quantumult X 用 status
+  let statusCode = $response.statusCode || $response.status || 200;
   const currentKey = getCacheKey(url);
 
   try {
     if (isIDB) {
+      const tidbOnly = (MODE === MODE_TIDB_ONLY);
+      let idbObj = null;
       let idbCacheData = null;
+
       if (body) {
         try {
-          let obj = JSON.parse(body);
-          // 记录素材，准备 Yield 给 TIDB 处理
-          idbCacheData = {
-            intro: obj.intro,
-            outro: obj.outro,
-            recap: obj.recap
-          };
-          console.log(`[Intro Merge] IntroDB 素材已捕获，准备合并.`);
+          idbObj = JSON.parse(body);
+          if (tidbOnly) {
+            console.log(`[Intro Merge] 模式：仅 TheIntroDB，丢弃 IntroDB 片段.`);
+          } else {
+            // 记录素材，准备 Yield 给 TIDB 处理
+            idbCacheData = {
+              intro: idbObj.intro,
+              outro: idbObj.outro,
+              recap: idbObj.recap,
+              post_credits: idbObj.post_credits,
+              // 新版 IntroDB 的「已确认没有」标记，合并时用于压制 TheIntroDB 的对应数据
+              no_intro: idbObj.no_intro === true,
+              no_recap: idbObj.no_recap === true,
+              no_outro: idbObj.no_outro === true,
+              media_type: idbObj.media_type || null
+            };
+            console.log(`[Intro Merge] IntroDB 素材已捕获，准备合并.`);
+          }
         } catch (e) {
           console.log(`[Intro Merge] IntroDB JSON 解析失败.`);
         }
@@ -276,21 +369,29 @@ async function main() {
         console.log(`[Intro Merge] IntroDB 响应体为空.`);
       }
 
-      // 无论是否有数据，都必须写入“已完成”标记，解除 TIDB 的等待
-      storage.write(JSON.stringify({
-        status: "finished",
-        data: idbCacheData
-      }), currentKey);
+      // 合并模式必须写入“已完成”标记，解除 TIDB 的等待；仅 TIDB 模式无需配对
+      if (!tidbOnly) {
+        storage.write(JSON.stringify({
+          status: "finished",
+          data: idbCacheData
+        }), currentKey);
+      }
 
-      // 始终将字段置空，强制播放器回退到 TIDB 响应中获取合并后的数据
-      if (body) {
-        let obj = JSON.parse(body);
-        obj.intro = obj.recap = obj.outro = null;
-        return complete({ body: JSON.stringify(obj) });
+      // 置空 IntroDB 字段，强制播放器取 TIDB 响应中的合并结果
+      // post_credits 是 IntroDB 独有的片段类型：合并模式保留，仅 TIDB 模式一并清空
+      if (idbObj && typeof idbObj === "object") {
+        idbObj.intro = idbObj.recap = idbObj.outro = null;
+        if (tidbOnly) idbObj.post_credits = null;
+        return complete({ body: JSON.stringify(idbObj) });
       }
       return complete({});
 
     } else if (isTIDB) {
+      // 仅使用 TheIntroDB：直接用原始响应，不等待、不合并
+      if (MODE === MODE_TIDB_ONLY) {
+        return complete({});
+      }
+
       let cacheObj = null;
       let maxWait = 2500; // 最大等待 2.5 秒
       const interval = 150;
@@ -319,13 +420,7 @@ async function main() {
       if ((statusCode >= 400 || !body) && cacheObj) {
         console.log(`[Intro Merge] TheIntroDB 异常 (Status: ${statusCode})，使用 IDB 兜底.`);
         statusCode = 200;
-        let obj = processEpisode({
-          "tmdb_id": getUrlParam(url, "tmdb_id"),
-          "season": getUrlParam(url, "season"),
-          "episode": getUrlParam(url, "episode"),
-          "type": "tv",
-          "recap": []
-        }, cacheObj);
+        let obj = buildFallbackEpisode(url, cacheObj);
         return complete({ status: statusCode, body: JSON.stringify(obj) });
       }
 
@@ -341,7 +436,7 @@ async function main() {
         } catch (parseError) {
           if (cacheObj) {
             console.log(`[Intro Merge] TIDB JSON 解析失败，使用 IDB 强制合并.`);
-            let obj = processEpisode({ intro: [], credits: [], recap: [] }, cacheObj);
+            let obj = buildFallbackEpisode(url, cacheObj);
             return complete({ status: 200, body: JSON.stringify(obj) });
           }
           return complete({});
