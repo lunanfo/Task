@@ -1,5 +1,5 @@
 #!name = Emby Search Type Modifier
-#!desc = 修改 Emby / Infuse 搜索参数，用特殊符号指定搜索类型：\n@ 电影   $ 剧集   # 播放列表   ! 合集\n💡 默认只对 Infuse 生效，开启调试后对所有 App 生效。\n⚠️ 使用前请把 [MITM] 的 hostname 改成你的 Emby 服务器域名。
+#!desc = 修改 Emby / Infuse 搜索参数，用特殊符号指定搜索类型：\n@ 电影   $ 剧集   ＃ 播放列表   ! 合集\n💡 默认只对 Infuse 生效，开启调试后对所有 App 生效。\n⚠️ 使用前请把 [MITM] 的 hostname 改成你的 Emby 服务器域名。
 #!homepage = https://github.com/lunanfo/Task
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png
 #!system = iOS,iPadOS,macOS
@@ -12,7 +12,7 @@
 debug = switch,false,type=boolean,tag=调试模式,desc=开启后脚本对所有 App 生效，关闭则仅对 Infuse 生效
 
 [Script]
-request if ${url} ~= /^https?:\/\/.*\/Items\?.*SearchTerm=([@$!#]|%23)/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js", {${debug}}) with tag="Emby_Search_Modifier", timeout=20
+request if ${url} ~= /^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23)/ then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js", {${debug}}) with tag="Emby_Search_Modifier", timeout=20
 
 [MITM]
 hostname = emby.example.com
