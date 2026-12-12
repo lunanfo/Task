@@ -1,62 +1,104 @@
 /**
  * @file emby-search-modifier.js
- * @description 修改 Emby 搜索参数，支持通过特殊符号指定搜索类型：@ 电影，$ 剧集，# 播放列表，! 合集
- * 💡 提示：本脚本默认仅对 Infuse App 生效，以减少对浏览器和其他软件及其性能的干扰。
- * 💡 调试模式：开启后，脚本将对所有 App 和浏览器访问全量生效。
+ * @description 修改 Emby / Infuse 搜索参数，用特殊符号指定搜索类型：@ 电影、$ 剧集、# 播放列表、! 合集。
+ *
+ * 调试开关（DEBUG）按平台能力依次读取，因此没有 argument 槽位的 Quantumult X 也能用：
+ *   1. Surge / Loon 原生参数：argument=debug=true
+ *   2. Loon 新版 .lpx 对象参数：{debug: true}
+ *   3. 持久化存储（Quantumult X / BoxJS）：键 emby_search_debug = "true"
+ *   4. 脚本内常量 FORCE_DEBUG
+ *
+ * 💡 默认只对 Infuse App 生效；开启调试后对所有 App 和浏览器生效。
+ *
+ * 平台差异：
+ *   Surge / Loon 的请求脚本通过 $done({url}) 改整条 URL；
+ *   QX 的 script-request-header 只支持 $done({path})（路径 + 查询串），
+ *   所以本脚本在 QX 下只改 path，效果等价（我们不涉及 scheme/host）。
  */
 
-/*
-[rewrite_local]
-# Surge
-EmbySearchModifier = type=http-request, pattern=^https?:\/\/.*\/Items\?.*SearchTerm=[@$#!], script-path=https://raw.githubusercontent.com/lunanfo/Task/master/Scripts/emby-search-modifier.js
+const STORE_KEY = "emby_search_debug";
+const FORCE_DEBUG = false; // 兜底开关：改成 true 则无需任何参数
 
-# Loon
-http-request ^https?:\/\/.*\/Items\?.*SearchTerm=[@$#!] tag=EmbySearchModifier, script-path=https://raw.githubusercontent.com/lunanfo/Task/master/Scripts/emby-search-modifier.js
-
-# Quantumult X
-^https?:\/\/.*\/Items\?.*SearchTerm=[@$#!] url script-request-header https://raw.githubusercontent.com/lunanfo/Task/master/Scripts/emby-search-modifier.js
-
-[mitm]
-#hostname = *.your-emby-server.com //在hostname中添加你的emby服务器地址
-*/
-let url = $request.url;
-const headers = $request.headers || {};
-
-// 1. 获取调试模式参数
-let DEBUG_MODE = false;
-const argumentStr = typeof $argument !== 'undefined' ? $argument : "";
-if (argumentStr.includes("debug=true") || argumentStr.includes("debug=1")) {
-    DEBUG_MODE = true;
+/** 跨平台读取持久化存储（QX 用 $prefs，Surge / Loon 用 $persistentStore） */
+function storeRead(key) {
+    try {
+        if (typeof $prefs !== "undefined" && $prefs && typeof $prefs.valueForKey === "function") {
+            return $prefs.valueForKey(key);
+        }
+        if (typeof $persistentStore !== "undefined" && $persistentStore && typeof $persistentStore.read === "function") {
+            return $persistentStore.read(key);
+        }
+    } catch (e) { }
+    return null;
 }
 
-// 2. 三重 UA 安全提取与 Infuse 专属过滤
-const userAgent = (headers['User-Agent'] || headers['user-agent'] || headers['User-agent'] || "").toLowerCase();
+function isTruthy(val) {
+    return val === true || val === 1 || val === "1" || val === "true" || val === "开启";
+}
 
-// 如果未开启调试模式，且不是 Infuse，则直接放行
-if (!DEBUG_MODE && !userAgent.includes("infuse")) {
-    $done({});
-} else {
-    const movieRegex = new RegExp('SearchTerm=@([^&]*)', 'g');
-    const seriesRegex = new RegExp('SearchTerm=\\$([^&]*)', 'g');
-    const playlistRegex = new RegExp('SearchTerm=#([^&]*)', 'g');
-    const boxsetRegex = new RegExp('SearchTerm=!([^&]*)', 'g');
+/** 汇总各来源的调试开关 */
+function readDebugFlag() {
+    if (FORCE_DEBUG) return true;
 
-    if (url.includes('SearchTerm=@')) {
-        url = url.replace(movieRegex, (match, value) => { 
-            return 'IncludeItemTypes=Movie&SearchTerm=' + value
-        });
-    } else if (url.includes('SearchTerm=$')) {
-        url = url.replace(seriesRegex, (match, value) => { 
-            return 'IncludeItemTypes=Series&SearchTerm=' + value
-        });
-    } else if (url.includes('SearchTerm=#')) {
-        url = url.replace(playlistRegex, (match, value) => { 
-            return 'IncludeItemTypes=Playlist&SearchTerm=' + value
-        });
-    } else if (url.includes('SearchTerm=!')) {
-        url = url.replace(boxsetRegex, (match, value) => { 
-            return 'IncludeItemTypes=BoxSet&SearchTerm=' + value
-        });
+    const arg = typeof $argument !== "undefined" ? $argument : null;
+    if (arg && typeof arg === "object") {
+        if (arg.debug !== undefined && isTruthy(arg.debug)) return true;
+    } else if (typeof arg === "string" && arg.trim()) {
+        const s = arg.trim().toLowerCase();
+        if (/(^|[&,;])\s*debug\s*=\s*(true|1|开启)/.test(s)) return true;
+        if (isTruthy(s)) return true; // 只写了 true 的极简形式
     }
-    $done({url: url});   // Return the modified URL
+
+    return isTruthy(storeRead(STORE_KEY));
 }
+
+(function main() {
+    const isQX = typeof $task !== "undefined";
+    const headers = ($request && $request.headers) || {};
+    const DEBUG_MODE = readDebugFlag();
+
+    // 三重 UA 安全提取 + Infuse 专属过滤
+    const userAgent = (headers['User-Agent'] || headers['user-agent'] || headers['User-agent'] || "").toLowerCase();
+    if (!DEBUG_MODE && userAgent.indexOf("infuse") === -1) {
+        $done({});
+        return;
+    }
+
+    // QX 只能改 path（路径 + 查询串）；Surge / Loon 改整条 url
+    const original = isQX ? ($request.path || "") : ($request.url || "");
+    if (!original) {
+        $done({});
+        return;
+    }
+
+    /*
+     * 注意 "#"：HTTP 请求行里不会出现裸 "#"（会被当成 fragment 截断），
+     * 客户端实际发送的是 %23，所以播放列表要同时匹配 %23。
+     */
+    const RULES = [
+        { marker: 'SearchTerm=@', regex: /SearchTerm=@([^&]*)/g, itemType: 'Movie' },
+        { marker: 'SearchTerm=$', regex: /SearchTerm=\$([^&]*)/g, itemType: 'Series' },
+        { marker: 'SearchTerm=#', alt: 'SearchTerm=%23', regex: /SearchTerm=(?:#|%23)([^&]*)/g, itemType: 'Playlist' },
+        { marker: 'SearchTerm=!', regex: /SearchTerm=!([^&]*)/g, itemType: 'BoxSet' }
+    ];
+
+    let target = original;
+    for (const rule of RULES) {
+        if (target.indexOf(rule.marker) === -1 && !(rule.alt && target.indexOf(rule.alt) !== -1)) continue;
+        const next = target.replace(rule.regex, (match, value) => {
+            return 'IncludeItemTypes=' + rule.itemType + '&SearchTerm=' + value;
+        });
+        if (next !== target) {
+            target = next;
+            break;
+        }
+    }
+
+    if (target === original) {
+        $done({});
+    } else if (isQX) {
+        $done({ path: target });
+    } else {
+        $done({ url: target });
+    }
+})();

@@ -1,0 +1,16 @@
+# Emby Search Type Modifier for Quantumult X
+# 修改 Emby / Infuse 搜索参数：@ 电影   $ 剧集   # 播放列表   ! 合集
+#
+# ⚠️ 使用前必须修改 [mitm] 里的 hostname 为你自己的 Emby 服务器域名，否则不会生效。
+#
+# QX 的重写规则不支持 argument 参数（这就是从 Loon 转换过来时那条警告的原因）。
+# 调试开关请改用下面任一方式：
+#   1. BoxJS 的持久化键：emby_search_debug = true
+#   2. 直接改脚本里的 FORCE_DEBUG = true
+# 默认只对 Infuse 生效，调试模式打开后对所有 App 生效。
+
+[rewrite_local]
+^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js
+
+[mitm]
+hostname = emby.example.com
