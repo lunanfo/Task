@@ -226,6 +226,106 @@
         "https://introdb.app/apple-touch-icon.png",
         "https://introdb.app/apple-touch-icon.png"
       ]
+    },
+    {
+      "id": "TraktTitleLocalization",
+      "name": "Trakt Titles - App Localization",
+      "keys": [
+        "trakt_titles_locale",
+        "trakt_titles_overview",
+        "trakt_titles_variants",
+        "trakt_titles_inject",
+        "trakt_titles_debug"
+      ],
+      "settings": [
+        {
+          "id": "trakt_titles_locale",
+          "name": "标题语言 / 地区 (Locale)",
+          "val": "auto",
+          "type": "radios",
+          "desc": "选择目标标题语言；auto 表示跟随 Trakt App 发送的 Accept-Language。",
+          "items": [
+            {
+              "key": "auto",
+              "label": "auto（跟随 App）"
+            },
+            {
+              "key": "zh-CN",
+              "label": "zh-CN（简体中文）"
+            },
+            {
+              "key": "zh-TW",
+              "label": "zh-TW（繁體中文）"
+            },
+            {
+              "key": "ja-JP",
+              "label": "ja-JP（日本語）"
+            },
+            {
+              "key": "ko-KR",
+              "label": "ko-KR（한국어）"
+            },
+            {
+              "key": "en-US",
+              "label": "en-US（English）"
+            },
+            {
+              "key": "fr-FR",
+              "label": "fr-FR（Français）"
+            },
+            {
+              "key": "de-DE",
+              "label": "de-DE（Deutsch）"
+            },
+            {
+              "key": "es-ES",
+              "label": "es-ES（Español）"
+            },
+            {
+              "key": "pt-BR",
+              "label": "pt-BR（Português）"
+            },
+            {
+              "key": "ru-RU",
+              "label": "ru-RU（Русский）"
+            }
+          ]
+        },
+        {
+          "id": "trakt_titles_overview",
+          "name": "本地化详情页简介 (Overview)",
+          "val": true,
+          "type": "boolean",
+          "desc": "开启后在详情页同时替换目标语言的剧情简介（缓存 12 小时）。"
+        },
+        {
+          "id": "trakt_titles_variants",
+          "name": "地区变体优选 (Variants)",
+          "val": true,
+          "type": "boolean",
+          "desc": "重排 /translations 接口的返回顺序，将当前地区变体（如 zh-CN）置顶。"
+        },
+        {
+          "id": "trakt_titles_inject",
+          "name": "响应侧兜底注入 (InjectTranslations)",
+          "val": false,
+          "type": "boolean",
+          "desc": "仅当请求阶段改写 /translations/{lang} 不生效时再开启。"
+        },
+        {
+          "id": "trakt_titles_debug",
+          "name": "调试日志 (Debug)",
+          "val": false,
+          "type": "boolean",
+          "desc": "输出请求端点诊断日志。"
+        }
+      ],
+      "author": "@lunanfo",
+      "repo": "https://github.com/lunanfo/Task/tree/main/Scripts",
+      "icons": [
+        "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png",
+        "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png"
+      ]
     }
   ]
 }

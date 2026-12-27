@@ -1,0 +1,14 @@
+#!name=Trakt Titles - App Localization
+#!desc=在 Trakt 官方移动端 App 中显示官方本地化标题与简介（兼容 Surge / Shadowrocket / Egern）。\n💡 仅匹配 User-Agent 为 Trakt 的请求，避免干扰 Infuse 等其他访问 Trakt API 的应用。
+#!category=Trakt
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png
+#!arguments=Locale:auto,Overview:true
+#!arguments-desc=Locale: 标题语言/地区（auto 跟随 App 的 Accept-Language，也可填 zh-CN、zh-TW、ja-JP、ko-KR 等）\nOverview: 是否同时本地化详情页剧情简介（true 或 false，默认 true）
+
+[Script]
+Trakt_Titles_Request = type=http-request,pattern=^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\/,timeout=20,script-path=https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js,argument=Locale={{{Locale}}}&Overview={{{Overview}}}
+Trakt_Titles_Localization = type=http-response,pattern=^https:\/\/(?:api|apiz)\.trakt\.tv\/,requires-body=1,max-size=4194304,timeout=20,script-path=https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js,argument=Locale={{{Locale}}}&Overview={{{Overview}}}
+
+[MITM]
+hostname = %APPEND% api.trakt.tv, apiz.trakt.tv

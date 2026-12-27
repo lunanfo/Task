@@ -1,0 +1,22 @@
+#!name = Trakt Titles - App Localization
+#!desc = 在 Trakt 官方移动端 App 中显示官方本地化标题与简介。\n💡 仅匹配 User-Agent 为 Trakt 的请求，避免干扰 Infuse 等其他访问 Trakt API 的应用。
+#!homepage = https://github.com/lunanfo/Task
+#!icon = https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-27
+#!tag = Trakt
+#!type = normal
+
+[Argument]
+Locale = select,"auto","zh-CN","zh-TW","ja-JP","ko-KR","en-US","fr-FR","de-DE","es-ES","pt-BR","ru-RU",type=string,tag=Locale,desc=标题语言/地区（auto 跟随 App 的 Accept-Language，例如 zh-CN、ja-JP）
+Overview = switch,true,type=boolean,tag=本地化简介,desc=详情页同时替换目标语言剧情简介（缓存 12 小时）
+
+[Script]
+# 请求阶段：仅匹配 Trakt App 的 User-Agent，把 /translations/{lang} 改写为目标语言
+request if ${url} ~= /^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\// && ${request.header['User-Agent']} ~= /^Trakt(?:\/|\s|$)/i then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js", {${Locale}, ${Overview}}) with tag="Trakt Titles Request", img_url="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png", timeout=20
+# 响应阶段：仅匹配 Trakt App 的 User-Agent，批量查询并替换本地化标题与简介
+response if ${url} ~= /^https:\/\/(?:api|apiz)\.trakt\.tv\// && ${request.header['User-Agent']} ~= /^Trakt(?:\/|\s|$)/i then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js", {${Locale}, ${Overview}}) with tag="Trakt Titles Localization", img_url="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png", requires_body=true, timeout=20
+
+[MITM]
+hostname = api.trakt.tv, apiz.trakt.tv
