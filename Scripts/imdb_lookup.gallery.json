@@ -1,0 +1,9 @@
+{
+  "name": "IMDb ID 查询",
+  "description": "通过 TMDB API 查询剧集/电影的 IMDb ttID。请在 BoxJS（lunanfo.boxjs.json）中配置 TMDB API Key、名称与年份后手动运行。",
+  "task": [
+    {
+      "config": "0 0 1 12 * https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/imdb_lookup.js, tag=IMDb ID 查询, img-url=https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png, enabled=false"
+    }
+  ]
+}

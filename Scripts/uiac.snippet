@@ -1,0 +1,9 @@
+# Unlock Infuse Adult Capture for Quantumult X
+# 解锁 Infuse 成人内容刮削，在 TMDB / Infuse API 请求中注入 include_adult=true。
+
+[rewrite_local]
+^https:\/\/movie\-api\.infuse\.im\/3\/(?:movie\/\d+\?|search\/movie\?|tv\/\d+\?|search\/tv\?) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/uiac.js
+^https:\/\/api\.themoviedb\.org\/3\/(?:movie\/\d+\?|search\/movie\?|tv\/\d+\?|search\/tv\?) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/uiac.js
+
+[mitm]
+hostname = movie-api.infuse.im, api.themoviedb.org

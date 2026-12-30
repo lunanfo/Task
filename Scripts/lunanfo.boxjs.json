@@ -326,6 +326,45 @@
         "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png",
         "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png"
       ]
+    },
+    {
+      "id": "ImdbLookup",
+      "name": "IMDb ID 查询",
+      "keys": [
+        "imdb_lookup_tmdb_key",
+        "imdb_lookup_title",
+        "imdb_lookup_year"
+      ],
+      "settings": [
+        {
+          "id": "imdb_lookup_tmdb_key",
+          "name": "TMDB API Key / Token",
+          "val": "",
+          "type": "text",
+          "desc": "必填：填写免费的 TMDB API Key (v3) 或 Read Access Token (v4)，申请地址：themoviedb.org/settings/api"
+        },
+        {
+          "id": "imdb_lookup_title",
+          "name": "剧集 / 电影名称",
+          "val": "最后生还者",
+          "type": "text",
+          "desc": "支持中英文名称，配置后手动运行 IMDb ID 查询任务。"
+        },
+        {
+          "id": "imdb_lookup_year",
+          "name": "发行年份（可选）",
+          "val": "2023",
+          "type": "text",
+          "desc": "留空则不限制年份；填写后优先置顶匹配年份的结果。"
+        }
+      ],
+      "author": "@lunanfo",
+      "repo": "https://github.com/lunanfo/Task/tree/main/Scripts",
+      "script": "https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/imdb_lookup.js",
+      "icons": [
+        "https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png",
+        "https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png"
+      ]
     }
   ]
 }

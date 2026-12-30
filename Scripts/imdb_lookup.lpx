@@ -1,0 +1,18 @@
+#!name = IMDb ID 查询
+#!desc = 通过 TMDB 官方 API 查询剧集 / 电影的 IMDb ttID，支持中英文名称。\n💡 需在插件参数中填写免费的 TMDB API Key (v3) 或 Read Access Token (v4)，申请地址：https://www.themoviedb.org/settings/api\n💡 配置好名称后，在 Loon 的脚本列表中点击「IMDb ID 查询」手动运行即可。
+#!author = lunanfo
+#!homepage = https://github.com/lunanfo/Task
+#!icon = https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-30
+#!tag = IMDb,工具
+#!type = normal
+
+[Argument]
+TmdbApiKey = input,"",type=string,tag=TMDB API Key / Token,desc=必填：免费的 TMDB API Key (v3) 或 Read Access Token (v4)
+Title = input,"最后生还者",type=string,tag=剧集 / 电影名称,desc=支持中英文名称
+Year = input,"2023",type=string,tag=发行年份（可选）,desc=留空则不限制年份；填写后优先置顶匹配年份的结果
+
+[Script]
+cron "0 0 1 12 *" then script("https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/imdb_lookup.js", {${TmdbApiKey}, ${Title}, ${Year}}) with tag="IMDb ID 查询", img_url="https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png", timeout=60

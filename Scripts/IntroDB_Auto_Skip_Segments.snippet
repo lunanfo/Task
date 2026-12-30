@@ -1,0 +1,13 @@
+# IntroDB Auto Skip Segments for Quantumult X
+# 自定义 IntroDB 中无数据剧集片头、片尾、前情提要及电影片尾彩蛋时间戳。
+# 💡 默认仅对 Infuse 生效，需要在其他 App 或浏览器调试时请开启「调试模式」。
+# 💡 QX 重写不支持外部传参，请订阅 lunanfo.boxjs.json 在 BoxJS 的「IntroDB Segments」中配置开关与时间戳。
+
+[rewrite_local]
+# 强制刷新时移除缓存头
+^https?:\/\/api\.introdb\.app\/segments url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js
+# 补全跳过片段
+^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js
+
+[mitm]
+hostname = api.introdb.app
