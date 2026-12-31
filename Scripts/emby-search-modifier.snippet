@@ -7,8 +7,6 @@
 #!arg text Host = emby.example.com
 #!arg select debug = false | true
 
-[rewrite_local]
-^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js#debug={{{debug}}}
-
-[mitm]
 hostname = {{{Host}}}
+
+^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js#debug={{{debug}}}

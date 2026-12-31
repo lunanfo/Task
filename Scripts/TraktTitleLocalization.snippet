@@ -7,9 +7,7 @@
 #!arg select Locale = auto | zh-CN | zh-TW | ja-JP | ko-KR | en-US | fr-FR | de-DE | es-ES | pt-BR | ru-RU
 #!arg select Overview = true | false
 
-[rewrite_local]
+hostname = api.trakt.tv, apiz.trakt.tv
+
 ^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\/ url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js#Locale={{{Locale}}}&Overview={{{Overview}}}
 ^https:\/\/(?:api|apiz)\.trakt\.tv\/ url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js#Locale={{{Locale}}}&Overview={{{Overview}}}
-
-[mitm]
-hostname = api.trakt.tv, apiz.trakt.tv

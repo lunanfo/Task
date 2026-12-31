@@ -9,12 +9,10 @@
 #!arg text tidb_api_key = 
 #!arg select debug = false | true
 
-[rewrite_local]
+hostname = api.introdb.app, api.theintrodb.org
+
 # 注入 Auth Header
 ^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
 # 合并 / 取舍数据
 ^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
 ^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
-
-[mitm]
-hostname = api.introdb.app, api.theintrodb.org

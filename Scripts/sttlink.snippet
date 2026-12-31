@@ -5,8 +5,6 @@
 #!icon=https://raw.githubusercontent.com/lunanfo/Task/main/icons/stt.png
 #!date=2026-12-30
 
-[rewrite_local]
-^https?:\/\/sttlink\.com\/user\/checkin url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js
-
-[mitm]
 hostname = sttlink.com
+
+^https?:\/\/sttlink\.com\/user\/checkin url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/sttlink.js

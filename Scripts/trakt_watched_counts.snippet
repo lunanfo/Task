@@ -5,9 +5,7 @@
 #!icon=https://raw.githubusercontent.com/lunanfo/Task/main/icons/trakt.png
 #!date=2026-12-30
 
-[rewrite_local]
+hostname = api.trakt.tv, apiz.trakt.tv
+
 ^https:\/\/apiz?\.trakt\.tv\/users\/settings(\?|$) url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/trakt_watched_counts.js
 ^https:\/\/apiz?\.trakt\.tv\/users\/(me|[^\/]+)\/stats(\?|$) url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/trakt_watched_counts.js
-
-[mitm]
-hostname = api.trakt.tv, apiz.trakt.tv

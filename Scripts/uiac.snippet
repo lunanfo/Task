@@ -5,9 +5,7 @@
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png
 #!date=2026-12-30
 
-[rewrite_local]
+hostname = movie-api.infuse.im, api.themoviedb.org
+
 ^https:\/\/movie\-api\.infuse\.im\/3\/(?:movie\/\d+\?|search\/movie\?|tv\/\d+\?|search\/tv\?) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/uiac.js
 ^https:\/\/api\.themoviedb\.org\/3\/(?:movie\/\d+\?|search\/movie\?|tv\/\d+\?|search\/tv\?) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/uiac.js
-
-[mitm]
-hostname = movie-api.infuse.im, api.themoviedb.org

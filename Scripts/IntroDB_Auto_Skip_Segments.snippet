@@ -23,11 +23,9 @@
 #!arg text PostCreditsE = 120
 #!arg select Debug = false | true
 
-[rewrite_local]
+hostname = api.introdb.app
+
 # 强制刷新时移除缓存头
 ^https?:\/\/api\.introdb\.app\/segments url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js#Modify={{{Modify}}}&ForceUpdate={{{ForceUpdate}}}&Filter={{{Filter}}}&Target={{{Target}}}&TargetSeason={{{TargetSeason}}}&IntroOn={{{IntroOn}}}&IntroS={{{IntroS}}}&IntroE={{{IntroE}}}&RecapOn={{{RecapOn}}}&RecapS={{{RecapS}}}&RecapE={{{RecapE}}}&OutroOn={{{OutroOn}}}&OutroS={{{OutroS}}}&OutroE={{{OutroE}}}&Debug={{{Debug}}}&PostCreditsOn={{{PostCreditsOn}}}&PostCreditsS={{{PostCreditsS}}}&PostCreditsE={{{PostCreditsE}}}
 # 补全跳过片段
 ^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js#Modify={{{Modify}}}&ForceUpdate={{{ForceUpdate}}}&Filter={{{Filter}}}&Target={{{Target}}}&TargetSeason={{{TargetSeason}}}&IntroOn={{{IntroOn}}}&IntroS={{{IntroS}}}&IntroE={{{IntroE}}}&RecapOn={{{RecapOn}}}&RecapS={{{RecapS}}}&RecapE={{{RecapE}}}&OutroOn={{{OutroOn}}}&OutroS={{{OutroS}}}&OutroE={{{OutroE}}}&Debug={{{Debug}}}&PostCreditsOn={{{PostCreditsOn}}}&PostCreditsS={{{PostCreditsS}}}&PostCreditsE={{{PostCreditsE}}}
-
-[mitm]
-hostname = api.introdb.app
