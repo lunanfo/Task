@@ -1,11 +1,6 @@
-# Trakt Titles - App Localization for Quantumult X
-# 在 Trakt 官方移动端 App 中显示官方本地化标题与简介。
-# 仅匹配 User-Agent 为 Trakt 的请求，避免干扰 Infuse 等其他访问 Trakt API 的应用。
-#
-# QX 重写规则不支持内联 argument，默认 Locale=auto（跟随 App 的 Accept-Language）且开启简介本地化。
-# 如需自定义语言或关闭简介，请订阅 lunanfo.boxjs.json 通过 BoxJS 修改：
-#   trakt_titles_locale   = auto / zh-CN / zh-TW / ja-JP / ko-KR ...
-#   trakt_titles_overview = true / false
+#!name=Trakt Titles - App Localization
+#!author=lunanfo
+#!desc=在 Trakt 官方移动端 App 中显示官方本地化标题与简介（仅匹配 User-Agent 为 Trakt 的请求）。默认 Locale=auto 且开启简介本地化；如需自定义语言请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 修改。
 
 [rewrite_local]
 ^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\/ url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js

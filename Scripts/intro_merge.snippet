@@ -1,11 +1,6 @@
-# Intro Merge for Quantumult X
-# Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一，确保同一时间只生效一种策略。
-#   introdb-only         仅使用 IntroDB（完全不介入）
-#   theintrodb-only      仅使用 TheIntroDB（清空 IntroDB 片段，强制取 TheIntroDB）
-#   introdb-priority     IntroDB 优先（两边合并，IntroDB 覆盖）
-#   theintrodb-priority  TheIntroDB 优先（两边合并，TheIntroDB 覆盖）
-# 💡 QX 模块原生不支持外部传参，模式与 API Key 请通过 BoxJS 的「数据源模式」等选项设置；
-#    也可以直接修改 intro_merge.js 顶部的基础配置。
+#!name=Intro Merge
+#!author=xSequip
+#!desc=Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一（仅 IntroDB / 仅 TheIntroDB / IntroDB 优先 / TheIntroDB 优先），默认仅对 Infuse 生效。数据源模式与 TheIntroDB API Key 请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 设置。
 
 [rewrite_local]
 # 注入 Auth Header
