@@ -1,12 +1,33 @@
 #!name=IntroDB Auto Skip Segments
+#!desc=自定义 IntroDB 缺失剧集的片头、片尾、前情提要及电影片尾彩蛋时间戳，默认仅对 Infuse 生效。开启资源解析器后可在可视化面板直接配置（Target 请勿包含空格，如 tt6953912 或 tt6953912,tt3581920）；也可在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 配置。
 #!author=xSequip
-#!desc=自定义 IntroDB 缺失剧集的片头、片尾、前情提要及电影片尾彩蛋时间戳，默认仅对 Infuse 生效。请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json，在「IntroDB Segments」中配置开关、目标剧集与时间戳。
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://introdb.app/apple-touch-icon.png
+#!date=2026-12-30
+#!arg select Modify = false | true
+#!arg select ForceUpdate = false | true
+#!arg select Filter = true | false
+#!arg text Target = 
+#!arg text TargetSeason = 
+#!arg select IntroOn = true | false
+#!arg text IntroS = 05
+#!arg text IntroE = 60
+#!arg select RecapOn = false | true
+#!arg text RecapS = 0
+#!arg text RecapE = 30
+#!arg select OutroOn = false | true
+#!arg text OutroS = 3298
+#!arg text OutroE = 3360
+#!arg select PostCreditsOn = false | true
+#!arg text PostCreditsS = 0
+#!arg text PostCreditsE = 120
+#!arg select Debug = false | true
 
 [rewrite_local]
 # 强制刷新时移除缓存头
-^https?:\/\/api\.introdb\.app\/segments url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js
+^https?:\/\/api\.introdb\.app\/segments url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js#Modify={{{Modify}}}&ForceUpdate={{{ForceUpdate}}}&Filter={{{Filter}}}&Target={{{Target}}}&TargetSeason={{{TargetSeason}}}&IntroOn={{{IntroOn}}}&IntroS={{{IntroS}}}&IntroE={{{IntroE}}}&RecapOn={{{RecapOn}}}&RecapS={{{RecapS}}}&RecapE={{{RecapE}}}&OutroOn={{{OutroOn}}}&OutroS={{{OutroS}}}&OutroE={{{OutroE}}}&Debug={{{Debug}}}&PostCreditsOn={{{PostCreditsOn}}}&PostCreditsS={{{PostCreditsS}}}&PostCreditsE={{{PostCreditsE}}}
 # 补全跳过片段
-^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js
+^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/introdb_segments.js#Modify={{{Modify}}}&ForceUpdate={{{ForceUpdate}}}&Filter={{{Filter}}}&Target={{{Target}}}&TargetSeason={{{TargetSeason}}}&IntroOn={{{IntroOn}}}&IntroS={{{IntroS}}}&IntroE={{{IntroE}}}&RecapOn={{{RecapOn}}}&RecapS={{{RecapS}}}&RecapE={{{RecapE}}}&OutroOn={{{OutroOn}}}&OutroS={{{OutroS}}}&OutroE={{{OutroE}}}&Debug={{{Debug}}}&PostCreditsOn={{{PostCreditsOn}}}&PostCreditsS={{{PostCreditsS}}}&PostCreditsE={{{PostCreditsE}}}
 
 [mitm]
 hostname = api.introdb.app

@@ -365,6 +365,28 @@
         "https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png",
         "https://cdn.jsdelivr.net/gh/selfhst/icons/png/imdb.png"
       ]
+    },
+    {
+      "id": "EmbySearchModifier",
+      "name": "Emby Search Type Modifier",
+      "keys": [
+        "emby_search_debug"
+      ],
+      "settings": [
+        {
+          "id": "emby_search_debug",
+          "name": "调试模式（所有 App 生效）",
+          "val": false,
+          "type": "boolean",
+          "desc": "开启后对所有 App 和浏览器生效；关闭则仅对 Infuse 生效。"
+        }
+      ],
+      "author": "@lunanfo",
+      "repo": "https://github.com/lunanfo/Task/tree/main/Scripts",
+      "icons": [
+        "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png",
+        "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png"
+      ]
     }
   ]
 }

@@ -1,5 +1,9 @@
 #!name=Unlock Infuse Adult Capture
-#!desc=unlock the infuse adult capture feature
+#!desc=解锁 Infuse 成人内容刮削，在 TMDB / Infuse API 请求中注入 include_adult=true。
+#!category=Infuse
+#!author=lunanfo
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png
 
 [Script]
 UnlockInfuseAdultCapture = type=http-request, pattern=^https:\/\/movie\-api\.infuse\.im\/3\/(?:movie\/\d+\?|search\/movie\?|tv\/\d+\?|search\/tv\?), script-path=https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/uiac.js

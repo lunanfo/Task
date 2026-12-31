@@ -1,13 +1,20 @@
 #!name=Intro Merge
+#!desc=Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一（introdb-priority / theintrodb-priority / introdb-only / theintrodb-only），默认仅对 Infuse 生效。开启资源解析器后可在可视化面板直接设置参数；未开启解析器时请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 配置。
 #!author=xSequip
-#!desc=Intro 数据源脚本：在 IntroDB 与 TheIntroDB 之间四选一（仅 IntroDB / 仅 TheIntroDB / IntroDB 优先 / TheIntroDB 优先），默认仅对 Infuse 生效。数据源模式与 TheIntroDB API Key 请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 设置。
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/lunanfo/Task/main/icons/idb&tidb.png
+#!date=2026-12-30
+#!arg select mode = introdb-priority | theintrodb-priority | introdb-only | theintrodb-only
+#!arg select tidb_api_key_enabled = false | true
+#!arg text tidb_api_key = 
+#!arg select debug = false | true
 
 [rewrite_local]
 # 注入 Auth Header
-^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
+^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
 # 合并 / 取舍数据
-^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
-^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js
+^https?:\/\/api\.introdb\.app\/segments url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
+^https?:\/\/api\.theintrodb\.org\/v[234]\/media url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/intro_merge.js#mode={{{mode}}}&tidb_api_key_enabled={{{tidb_api_key_enabled}}}&tidb_api_key={{{tidb_api_key}}}&debug={{{debug}}}
 
 [mitm]
 hostname = api.introdb.app, api.theintrodb.org

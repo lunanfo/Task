@@ -1,5 +1,9 @@
 #!name=Emby Search Type Modifier
 #!desc=修改 Emby 搜索参数，支持通过特殊符号指定搜索类型：\n@ 电影   $ 剧集   ＃ 播放列表   ! 合集\n💡 提示：本脚本默认仅对 Infuse 生效。若需在其他 App 或浏览器调试，请开启“调试模式”。
+#!category=Emby
+#!author=lunanfo
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png
 #!arguments=EMBY_HOST:emby.example.com,EMBY_SEARCH_DEBUG:false
 #!arguments-desc = EMBY_HOST: 你的 Emby 服务器域名，多个域名用英文逗号分隔（如 emby1.com, emby2.com，支持通配符 *）\nEMBY_SEARCH_DEBUG: 开启调试模式 (填入 true 或 false)。开启后脚本将对所有应用生效。
 

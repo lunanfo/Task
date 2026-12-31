@@ -37,7 +37,7 @@ function parseMode(val) {
   return null;
 }
 
-// 1. 动态获取环境原生参数 (Loon、Surge 传入形式)
+// 1. 动态获取环境原生参数 (Loon、Surge、Quantumult X #fragment 传入形式)
 let argumentStr = typeof $argument !== 'undefined' ? $argument : null;
 
 /** 兼容布尔 / 字符串 / 数字三种取值 */
@@ -45,25 +45,42 @@ function isTruthy(val) {
   return val === true || val === "true" || val === 1 || val === "1" || val === "开启";
 }
 
+function isUnexpandedPlaceholder(val) {
+  return typeof val === 'string' && /\{\{\{[^}]+\}\}\}/.test(val);
+}
+
+function safeDecodeArg(val) {
+  if (typeof val !== 'string') return val;
+  try { return decodeURIComponent(val); } catch (e) { return val; }
+}
+
+let hasNativeMode = false;
+let hasNativeApiKeyEnabled = false;
+let hasNativeDebug = false;
+
 if (argumentStr && typeof argumentStr === 'object') {
   // Loon 新版插件 (.lpx)：script(..., {${参数}}) 以对象形式传入，且保留声明的类型
   const nativeArgs = argumentStr;
   const modeVal = parseMode(nativeArgs.mode !== undefined ? nativeArgs.mode : nativeArgs.priority);
-  if (modeVal) MODE = modeVal;
+  if (modeVal) { MODE = modeVal; hasNativeMode = true; }
 
-  if (nativeArgs.tidb_api_key !== undefined && nativeArgs.tidb_api_key !== null) {
+  if (nativeArgs.tidb_api_key !== undefined && nativeArgs.tidb_api_key !== null && !isUnexpandedPlaceholder(nativeArgs.tidb_api_key)) {
     TIDB_API_KEY = String(nativeArgs.tidb_api_key).trim();
   }
-  if (nativeArgs.tidb_api_key_enabled !== undefined) {
+  if (nativeArgs.tidb_api_key_enabled !== undefined && !isUnexpandedPlaceholder(nativeArgs.tidb_api_key_enabled)) {
     TIDB_API_KEY_ENABLED = isTruthy(nativeArgs.tidb_api_key_enabled);
+    hasNativeApiKeyEnabled = true;
   }
   const debugVal = nativeArgs.debug !== undefined ? nativeArgs.debug : nativeArgs.debug_mode;
-  if (debugVal !== undefined) DEBUG_MODE = isTruthy(debugVal);
+  if (debugVal !== undefined && !isUnexpandedPlaceholder(debugVal)) {
+    DEBUG_MODE = isTruthy(debugVal);
+    hasNativeDebug = true;
+  }
 } else if (typeof argumentStr === 'string' && argumentStr.trim()) {
   const argStr = argumentStr.trim();
   if (argStr.includes('=')) {
-    // Surge / 键值对模式: priority=introdb, tidb_api_key=sk-...
-    // 无等号的片段视为上一个值的延续，以兼容 Target 这类本身含逗号的列表
+    // Surge / QX #fragment 键值对模式: mode=introdb-priority&tidb_api_key=sk-...
+    // 无等号的片段视为上一个值的延续，以兼容含逗号的列表
     const pairs = [];
     argStr.split(/[&,]/).forEach(raw => {
       const item = raw.trim();
@@ -75,33 +92,42 @@ if (argumentStr && typeof argumentStr === 'object') {
     pairs.forEach(pair => {
       const idx = pair.indexOf('=');
       let key = pair.slice(0, idx).trim().toLowerCase();
-      const val = pair.slice(idx + 1).trim();
+      const val = safeDecodeArg(pair.slice(idx + 1).trim());
+      if (isUnexpandedPlaceholder(val)) return;
       if (key === 'mode' || key === 'intro_mode' || key === 'priority' || key === 'intro_priority') {
         const parsed = parseMode(val);
-        if (parsed) MODE = parsed;
+        if (parsed) { MODE = parsed; hasNativeMode = true; }
       }
       if (key === 'tidb_api_key' || key === 'apikey' || key === 'api_key') {
         TIDB_API_KEY = val;
       }
       if (key === 'tidb_api_key_enabled' || key === 'apikey_enabled') {
         TIDB_API_KEY_ENABLED = isTruthy(val);
+        hasNativeApiKeyEnabled = true;
       }
       if (key === 'debug' || key === 'debug_mode' || key === 'all_apps') {
         DEBUG_MODE = isTruthy(val);
+        hasNativeDebug = true;
       }
     });
   } else if (argStr.includes(',')) {
     // Loon / 顺序模式: theintrodb-priority, sk-...
-    const list = argStr.split(',').map(s => s.trim());
+    const list = argStr.split(',').map(s => safeDecodeArg(s.trim()));
     const parsedMode = parseMode(list[0]);
-    if (parsedMode) MODE = parsedMode;
-    if (list[1]) TIDB_API_KEY = list[1];
-    if (list[2]) TIDB_API_KEY_ENABLED = (list[2].includes("true") || list[2] === "1" || list[2] === "开启");
-    if (list[3]) DEBUG_MODE = (list[3].includes("true") || list[3] === "1" || list[3] === "开启");
-  } else {
+    if (parsedMode) { MODE = parsedMode; hasNativeMode = true; }
+    if (list[1] && !isUnexpandedPlaceholder(list[1])) TIDB_API_KEY = list[1];
+    if (list[2] && !isUnexpandedPlaceholder(list[2])) {
+      TIDB_API_KEY_ENABLED = (list[2].includes("true") || list[2] === "1" || list[2] === "开启");
+      hasNativeApiKeyEnabled = true;
+    }
+    if (list[3] && !isUnexpandedPlaceholder(list[3])) {
+      DEBUG_MODE = (list[3].includes("true") || list[3] === "1" || list[3] === "开启");
+      hasNativeDebug = true;
+    }
+  } else if (!isUnexpandedPlaceholder(argStr)) {
     // 极简兼容模式: 只写了一个模式名（theintrodb-only / introdb-priority ...）
-    const parsedSimple = parseMode(argStr);
-    if (parsedSimple) MODE = parsedSimple;
+    const parsedSimple = parseMode(safeDecodeArg(argStr));
+    if (parsedSimple) { MODE = parsedSimple; hasNativeMode = true; }
   }
 }
 
@@ -111,13 +137,13 @@ let boxjsPriority = $.getdata('intro_priority'); // 旧键，向后兼容
 let boxjsApiKey = $.getdata('tidb_api_key');
 let boxjsApiKeyEnabled = $.getdata('tidb_api_key_enabled');
 
-// 若无原生参数，下放至 BoxJS 取值
-if (!argumentStr) {
+// 若无原生参数（或占位符未展开），下放至 BoxJS 取值
+if (!hasNativeMode) {
   const parsedBoxjsMode = parseMode(boxjsMode) || parseMode(boxjsPriority);
   if (parsedBoxjsMode) MODE = parsedBoxjsMode;
-  if (boxjsApiKeyEnabled !== undefined && boxjsApiKeyEnabled !== null) {
-    TIDB_API_KEY_ENABLED = (boxjsApiKeyEnabled === "true" || boxjsApiKeyEnabled === true);
-  }
+}
+if (!hasNativeApiKeyEnabled && boxjsApiKeyEnabled !== undefined && boxjsApiKeyEnabled !== null) {
+  TIDB_API_KEY_ENABLED = (boxjsApiKeyEnabled === "true" || boxjsApiKeyEnabled === true);
 }
 // API 密钥如果未通过参数传入，下放 BoxJS 取值
 if (!TIDB_API_KEY && boxjsApiKey) {
@@ -125,7 +151,7 @@ if (!TIDB_API_KEY && boxjsApiKey) {
 }
 // BoxJS 调试模式读取
 let boxjsDebug = $.getdata('intro_debug_mode');
-if (!argumentStr && boxjsDebug !== undefined && boxjsDebug !== null) {
+if (!hasNativeDebug && boxjsDebug !== undefined && boxjsDebug !== null) {
   DEBUG_MODE = (boxjsDebug === "true" || boxjsDebug === true);
 }
 // =========================================

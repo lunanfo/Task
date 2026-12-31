@@ -1,5 +1,9 @@
-# Trakt Watched Counts
-# 仅对 Infuse 生效
+#!name=Trakt Watched Counts
+#!desc=为非 VIP 账号恢复在 Infuse 中显示已看电影、剧集和电视节目的数量，仅对 Infuse 生效。
+#!author=xSequip
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/lunanfo/Task/main/icons/trakt.png
+#!date=2026-12-30
 
 [rewrite_local]
 ^https:\/\/apiz?\.trakt\.tv\/users\/settings(\?|$) url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/trakt_watched_counts.js

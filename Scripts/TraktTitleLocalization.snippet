@@ -1,10 +1,15 @@
 #!name=Trakt Titles - App Localization
+#!desc=在 Trakt 官方移动端 App 中显示官方本地化标题与简介（仅匹配 User-Agent 为 Trakt 的请求）。开启资源解析器后可在可视化面板设置 Locale 与 Overview；也可在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 修改。
 #!author=lunanfo
-#!desc=在 Trakt 官方移动端 App 中显示官方本地化标题与简介（仅匹配 User-Agent 为 Trakt 的请求）。默认 Locale=auto 且开启简介本地化；如需自定义语言请在 BoxJS（http://boxjs.com）订阅 lunanfo.boxjs.json 修改。
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png
+#!date=2026-12-30
+#!arg select Locale = auto | zh-CN | zh-TW | ja-JP | ko-KR | en-US | fr-FR | de-DE | es-ES | pt-BR | ru-RU
+#!arg select Overview = true | false
 
 [rewrite_local]
-^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\/ url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js
-^https:\/\/(?:api|apiz)\.trakt\.tv\/ url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js
+^https:\/\/(?:api|apiz)\.trakt\.tv\/.*\/translations\/ url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js#Locale={{{Locale}}}&Overview={{{Overview}}}
+^https:\/\/(?:api|apiz)\.trakt\.tv\/ url script-response-body https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/TraktTitleLocalization.js#Locale={{{Locale}}}&Overview={{{Overview}}}
 
 [mitm]
 hostname = api.trakt.tv, apiz.trakt.tv

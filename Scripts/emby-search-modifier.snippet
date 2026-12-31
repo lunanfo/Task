@@ -1,10 +1,14 @@
 #!name=Emby Search Type Modifier
+#!desc=修改 Emby / Infuse 搜索参数：@ 电影 / $ 剧集 / ＃ 播放列表 / ! 合集。开启资源解析器后可在可视化面板设置 Host（多个域名用英文逗号分隔，如 emby1.com, emby2.com）与 debug；未开启解析器时默认仅对 Infuse 生效，可在 BoxJS（http://boxjs.com）设置 emby_search_debug。
 #!author=lunanfo
-#!desc=修改 Emby / Infuse 搜索参数：@ 电影 / $ 剧集 / ＃ 播放列表 / ! 合集。需开启资源解析器在可视化面板填写 Emby 域名（多个域名用英文逗号分隔，如 emby1.com, emby2.com）；默认仅对 Infuse 生效，调试模式请在 BoxJS（http://boxjs.com）设置 emby_search_debug = true。
+#!homepage=https://github.com/lunanfo/Task
+#!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Infuse.png
+#!date=2026-12-30
 #!arg text Host = emby.example.com
+#!arg select debug = false | true
 
 [rewrite_local]
-^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js
+^https?:\/\/.*\/Items\?.*SearchTerm=([@$!]|%23) url script-request-header https://raw.githubusercontent.com/lunanfo/Task/main/Scripts/emby-search-modifier.js#debug={{{debug}}}
 
 [mitm]
 hostname = {{{Host}}}

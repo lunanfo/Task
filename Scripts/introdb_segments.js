@@ -11,7 +11,15 @@ const $ = new Env("IntroDB_Segments");
   const isRequest = typeof $request !== 'undefined' && typeof $response === 'undefined';
   const phase = isRequest ? "请求中" : "响应中";
 
-  // --- 核心参数解析 (适配 Loon 列表、Surge 键值对、手写快捷、Qx BoxJS) ---
+  // --- 核心参数解析 (适配 Loon 列表、Surge 键值对、QX #fragment、手写快捷、Qx BoxJS) ---
+  function isUnexpandedPlaceholder(val) {
+    return typeof val === 'string' && /\{\{\{[^}]+\}\}\}/.test(val);
+  }
+  function safeDecodeArg(val) {
+    if (typeof val !== 'string') return val;
+    try { return decodeURIComponent(val); } catch (e) { return val; }
+  }
+
   let args = {};
   let argumentStr = typeof $argument !== 'undefined' ? $argument : null;
 
@@ -21,7 +29,7 @@ const $ = new Env("IntroDB_Segments");
       // 旧版 BoxJS JSON 模式防呆
       try { args = JSON.parse(argStr); } catch (e) { }
     } else if (argStr.includes('=')) {
-      // A. Surge 标准模式: "Modify=true,ForceUpdate=false"
+      // A. Surge / QX #fragment 标准模式: "Modify=true&ForceUpdate=false"
       // 无等号的片段视为上一个值的延续，以兼容 Target 这类本身含逗号的列表
       const pairs = [];
       argStr.split(/[&,]/).forEach(raw => {
@@ -33,17 +41,17 @@ const $ = new Env("IntroDB_Segments");
       pairs.forEach(pair => {
         const idx = pair.indexOf('=');
         const key = pair.slice(0, idx).trim();
-        const val = pair.slice(idx + 1).trim();
-        if (key) args[key] = val;
+        const val = safeDecodeArg(pair.slice(idx + 1).trim());
+        if (key && !isUnexpandedPlaceholder(val)) args[key] = val;
       });
     } else if (argStr.includes(',')) {
       // B. Loon 位置列表模式: "true,false,true,imdbid,..."
-      const list = argStr.split(',').map(s => s.trim());
+      const list = argStr.split(',').map(s => safeDecodeArg(s.trim()));
       const keys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug", "PostCreditsOn", "PostCreditsS", "PostCreditsE"];
-      keys.forEach((k, i) => { if (list[i] !== undefined) args[k] = list[i]; });
-    } else {
+      keys.forEach((k, i) => { if (list[i] !== undefined && !isUnexpandedPlaceholder(list[i])) args[k] = list[i]; });
+    } else if (!isUnexpandedPlaceholder(argStr)) {
       // C. 快捷模式: "最后生还者"
-      args.Target = argStr;
+      args.Target = safeDecodeArg(argStr);
       args.Modify = "true";
       args.Filter = "true";
       args.IntroOn = "true";
@@ -52,8 +60,8 @@ const $ = new Env("IntroDB_Segments");
     args = argumentStr;
   }
 
-  // 独立按键提取：适配拆分版的 BoxJS UI 组件（仅在没传入原生参数时生效）
-  if (Object.keys(args).length === 0 && !argumentStr) {
+  // 独立按键提取：适配拆分版的 BoxJS UI 组件（在没传入原生参数或占位符未展开时生效）
+  if (Object.keys(args).length === 0) {
     const qxKeys = ["Modify", "ForceUpdate", "Filter", "Target", "TargetSeason", "IntroOn", "IntroS", "IntroE", "RecapOn", "RecapS", "RecapE", "OutroOn", "OutroS", "OutroE", "Debug", "PostCreditsOn", "PostCreditsS", "PostCreditsE"];
     qxKeys.forEach(k => {
       let val = $.getdata(`introdb_segments_${k}`);

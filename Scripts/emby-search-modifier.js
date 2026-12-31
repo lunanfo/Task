@@ -42,11 +42,16 @@ function readDebugFlag() {
 
     const arg = typeof $argument !== "undefined" ? $argument : null;
     if (arg && typeof arg === "object") {
-        if (arg.debug !== undefined && isTruthy(arg.debug)) return true;
+        if (arg.debug !== undefined) return isTruthy(arg.debug);
     } else if (typeof arg === "string" && arg.trim()) {
         const s = arg.trim().toLowerCase();
-        if (/(^|[&,;])\s*debug\s*=\s*(true|1|开启)/.test(s)) return true;
-        if (isTruthy(s)) return true; // 只写了 true 的极简形式
+        const m = s.match(/(?:^|[&,;])\s*debug\s*=\s*([^&,;]+)/);
+        if (m) {
+            const val = m[1].trim();
+            if (!/\{\{\{[^}]+\}\}\}/.test(val)) return isTruthy(val);
+        } else if (!/\{\{\{[^}]+\}\}\}/.test(s)) {
+            if (isTruthy(s)) return true; // 只写了 true 的极简形式
+        }
     }
 
     return isTruthy(storeRead(STORE_KEY));

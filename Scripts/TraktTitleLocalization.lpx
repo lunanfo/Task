@@ -1,5 +1,6 @@
 #!name = Trakt Titles - App Localization
 #!desc = 在 Trakt 官方移动端 App 中显示官方本地化标题与简介。\n💡 仅匹配 User-Agent 为 Trakt 的请求，避免干扰 Infuse 等其他访问 Trakt API 的应用。
+#!author = lunanfo
 #!homepage = https://github.com/lunanfo/Task
 #!icon = https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/trakt.png
 #!system = iOS,iPadOS,macOS
